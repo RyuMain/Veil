@@ -1,0 +1,283 @@
+[
+  {
+    "id": "eden",
+    "name": "Eden",
+    "packages": ["dev.eden.eden_emulator", "dev.legacy.eden_emulator"],
+    "platforms": ["switch"],
+    "priority": 100,
+    "launch": {
+      "activity": "org.yuzu.yuzu_emu.activities.EmulationActivity",
+      "action": "android.intent.action.VIEW",
+      "data": "{rom_uri}"
+    }
+  },
+  {
+    "id": "citron",
+    "name": "Citron",
+    "packages": ["org.citron.citron_emu", "org.citron.emu"],
+    "platforms": ["switch"],
+    "priority": 80,
+    "launch": {
+      "activity": "org.citron.citron_emu.activities.EmulationActivity",
+      "action": "android.intent.action.VIEW",
+      "data": "{rom_uri}"
+    }
+  },
+  {
+    "id": "sudachi",
+    "name": "Sudachi",
+    "packages": ["org.sudachi.sudachi_emu", "org.sudachi.sudachi_emu.ea"],
+    "platforms": ["switch"],
+    "priority": 70,
+    "launch": {
+      "activity": "org.sudachi.sudachi_emu.activities.EmulationActivity",
+      "action": "android.intent.action.VIEW",
+      "data": "{rom_uri}"
+    }
+  },
+  {
+    "id": "yuzu",
+    "name": "yuzu (legacy)",
+    "packages": ["org.yuzu.yuzu_emu", "org.yuzu.yuzu_emu.ea"],
+    "platforms": ["switch"],
+    "priority": 50,
+    "launch": {
+      "activity": "org.yuzu.yuzu_emu.activities.EmulationActivity",
+      "action": "android.intent.action.VIEW",
+      "data": "{rom_uri}"
+    }
+  },
+  {
+    "id": "melonds",
+    "name": "melonDS",
+    "packages": ["me.magnum.melonds", "me.magnum.melonds.nightly"],
+    "platforms": ["nds"],
+    "priority": 100,
+    "notes": "melonDS ignores ACTION_VIEW data and expects the ROM in an extra. Newer builds read 'uri' (content URI); older builds read 'PATH' (file path). Both are sent.",
+    "launch": {
+      "activity": "me.magnum.melonds.ui.emulator.EmulatorActivity",
+      "action": "android.intent.action.MAIN",
+      "extras": [
+        {"key": "uri", "value": "{rom_uri}"},
+        {"key": "PATH", "value": "{rom_path}"}
+      ]
+    }
+  },
+  {
+    "id": "drastic",
+    "name": "DraStic",
+    "packages": ["com.dsemu.drastic"],
+    "platforms": ["nds"],
+    "priority": 80,
+    "launch": {
+      "activity": "com.dsemu.drastic.DraSticActivity",
+      "action": "android.intent.action.MAIN",
+      "extras": [{"key": "GAMEPATH", "value": "{rom_path}"}]
+    }
+  },
+  {
+    "id": "duckstation",
+    "name": "DuckStation",
+    "packages": ["com.github.stenzek.duckstation"],
+    "platforms": ["psx"],
+    "priority": 100,
+    "launch": {
+      "activity": "com.github.stenzek.duckstation.EmulationActivity",
+      "action": "android.intent.action.MAIN",
+      "extras": [{"key": "bootPath", "value": "{rom_uri}"}]
+    }
+  },
+  {
+    "id": "m64plusfz",
+    "name": "M64Plus FZ",
+    "packages": ["org.mupen64plusae.v3.fzurita.pro", "org.mupen64plusae.v3.fzurita"],
+    "platforms": ["n64"],
+    "priority": 100,
+    "launch": {
+      "activity": "paulscode.android.mupen64plusae.SplashActivity",
+      "action": "android.intent.action.VIEW",
+      "data": "{rom_uri}"
+    }
+  },
+  {
+    "id": "dolphin",
+    "name": "Dolphin",
+    "packages": ["org.dolphinemu.dolphinemu", "org.dolphinemu.handheld", "org.mm.jr"],
+    "platforms": ["gc", "wii"],
+    "priority": 100,
+    "launch": {
+      "activity": "org.dolphinemu.dolphinemu.ui.main.MainActivity",
+      "action": "android.intent.action.MAIN",
+      "extras": [{"key": "AutoStartFile", "value": "{rom_uri}"}]
+    }
+  },
+  {
+    "id": "azahar",
+    "name": "Azahar",
+    "packages": ["org.azahar_emu.azahar", "io.github.lime3ds.android"],
+    "platforms": ["n3ds"],
+    "priority": 100,
+    "launch": {
+      "activity": "org.citra.citra_emu.activities.EmulationActivity",
+      "action": "android.intent.action.VIEW",
+      "data": "{rom_uri}"
+    }
+  },
+  {
+    "id": "citra",
+    "name": "Citra (and forks)",
+    "packages": ["org.citra.citra_emu", "org.citra.citra_emu.canary", "org.citra.emu", "org.gamerytb.citra"],
+    "platforms": ["n3ds"],
+    "priority": 70,
+    "launch": {
+      "activity": "org.citra.citra_emu.activities.EmulationActivity",
+      "action": "android.intent.action.VIEW",
+      "data": "{rom_uri}"
+    }
+  },
+  {
+    "id": "ppsspp",
+    "name": "PPSSPP",
+    "packages": ["org.ppsspp.ppssppgold", "org.ppsspp.ppsspp"],
+    "platforms": ["psp"],
+    "priority": 100,
+    "launch": {
+      "activity": "org.ppsspp.ppsspp.PpssppActivity",
+      "action": "android.intent.action.VIEW",
+      "data": "{rom_uri}"
+    }
+  },
+  {
+    "id": "vita3k",
+    "name": "Vita3K",
+    "packages": ["org.vita3k.emulator", "org.vita3k.emulator.ikhoeyZX"],
+    "platforms": ["psvita"],
+    "priority": 100,
+    "notes": "Vita3K boots installed titles by Title ID. Create an empty file named after the title ID (e.g. PCSE00491.psvita) inside your Vita ROM folder; Veil passes the file name as the title ID.",
+    "launch": {
+      "activity": "org.vita3k.emulator.Emulator",
+      "action": "android.intent.action.MAIN",
+      "extras": [{"key": "AppStartParameters", "value": "-r,{rom_stem}", "type": "STRING_ARRAY"}]
+    }
+  },
+  {
+    "id": "nethersx2",
+    "name": "NetherSX2 / AetherSX2",
+    "packages": ["xyz.aethersx2.android"],
+    "platforms": ["ps2"],
+    "priority": 100,
+    "launch": {
+      "activity": "xyz.aethersx2.android.EmulationActivity",
+      "action": "android.intent.action.MAIN",
+      "extras": [{"key": "bootPath", "value": "{rom_uri}"}]
+    }
+  },
+  {
+    "id": "redream",
+    "name": "Redream",
+    "packages": ["io.recompiled.redream"],
+    "platforms": ["dreamcast"],
+    "priority": 100,
+    "launch": {
+      "activity": "io.recompiled.redream.MainActivity",
+      "action": "android.intent.action.VIEW",
+      "data": "{rom_uri}"
+    }
+  },
+  {
+    "id": "flycast",
+    "name": "Flycast",
+    "packages": ["com.flycast.emulator"],
+    "platforms": ["dreamcast", "arcade"],
+    "priority": 90,
+    "launch": {
+      "activity": "com.flycast.emulator.MainActivity",
+      "action": "android.intent.action.VIEW",
+      "data": "{rom_uri}"
+    }
+  },
+  {
+    "id": "pizzaboygba",
+    "name": "Pizza Boy GBA",
+    "packages": ["it.dbtecno.pizzaboygbapro", "it.dbtecno.pizzaboygba"],
+    "platforms": ["gba"],
+    "priority": 80,
+    "launch": {
+      "activity": "it.dbtecno.pizzaboygba.MainActivity",
+      "action": "android.intent.action.VIEW",
+      "data": "{rom_uri}"
+    }
+  },
+  {
+    "id": "pizzaboygbc",
+    "name": "Pizza Boy GBC",
+    "packages": ["it.dbtecno.pizzaboypro", "it.dbtecno.pizzaboy"],
+    "platforms": ["gb", "gbc"],
+    "priority": 80,
+    "launch": {
+      "activity": "it.dbtecno.pizzaboy.MainActivity",
+      "action": "android.intent.action.VIEW",
+      "data": "{rom_uri}"
+    }
+  },
+  {
+    "id": "retroarch",
+    "name": "RetroArch",
+    "packages": ["com.retroarch.aarch64", "com.retroarch", "com.retroarch.ra32"],
+    "platforms": ["nes","snes","n64","gb","gbc","gba","nds","virtualboy","pokemini","psx","psp","genesis","mastersystem","gamegear","segacd","sega32x","saturn","dreamcast","pcengine","neogeo","ngp","arcade","wonderswan","atari2600","atari7800","lynx","3do","msx"],
+    "priority": 60,
+    "notes": "RetroArch needs a real file path (not a content:// URI) and the absolute path of a core. Grant RetroArch 'All files access' so it can open {rom_path}. Cores are chosen per platform and can be overridden in Platform settings.",
+    "cores": {
+      "nes": "fceumm", "snes": "snes9x", "n64": "mupen64plus_next_gles3", "gb": "gambatte", "gbc": "gambatte", "gba": "mgba",
+      "nds": "melonds", "virtualboy": "mednafen_vb", "pokemini": "pokemini", "psx": "swanstation", "psp": "ppsspp",
+      "genesis": "genesis_plus_gx", "mastersystem": "genesis_plus_gx", "gamegear": "genesis_plus_gx", "segacd": "genesis_plus_gx",
+      "sega32x": "picodrive", "saturn": "yabasanshiro", "dreamcast": "flycast", "pcengine": "mednafen_pce_fast",
+      "neogeo": "fbneo", "ngp": "mednafen_ngp", "arcade": "fbneo", "wonderswan": "mednafen_wswan", "atari2600": "stella",
+      "atari7800": "prosystem", "lynx": "handy", "3do": "opera", "msx": "bluemsx"
+    },
+    "launch": {
+      "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+      "action": "android.intent.action.MAIN",
+      "extras": [
+        {"key": "ROM", "value": "{rom_path}"},
+        {"key": "LIBRETRO", "value": "/data/data/{package}/cores/{core}_libretro_android.so"},
+        {"key": "CONFIGFILE", "value": "/storage/emulated/0/Android/data/{package}/files/retroarch.cfg"},
+        {"key": "IME", "value": "com.android.inputmethod.latin/.LatinIME"},
+        {"key": "DATADIR", "value": "/data/data/{package}"},
+        {"key": "SDCARD", "value": "/storage/emulated/0"},
+        {"key": "EXTERNAL", "value": "/storage/emulated/0/Android/data/{package}/files"}
+      ]
+    }
+  },
+  {
+    "id": "xendroid-plus",
+    "name": "Xendroid-Plus",
+    "packages": ["xendroid.compose.fork", "xendroid.compose", "xendroid.compose.debug"],
+    "platforms": ["xbox360"],
+    "priority": 100,
+    "notes": "Xbox 360 (Xenia fork by phforner0). Veil hands the game to Xendroid's MainActivity, which reads the 'game_uri' extra (falling back to 'AutoStartFile') and accepts content:// URIs or file paths. Supports ISO, ZAR and GOD packages.",
+    "launch": {
+      "activity": "xendroid.compose.MainActivity",
+      "action": "android.intent.action.MAIN",
+      "extras": [
+        {"key": "game_uri", "value": "{rom_uri}"},
+        {"key": "AutoStartFile", "value": "{rom_uri}"},
+        {"key": "game_name", "value": "{title}"}
+      ]
+    }
+  },
+  {
+    "id": "system-view",
+    "name": "Ask Android (Open with…)",
+    "packages": [],
+    "platforms": ["*"],
+    "priority": 0,
+    "notes": "Generic fallback: fires ACTION_VIEW on the ROM and lets Android pick any app that can open it.",
+    "launch": {
+      "action": "android.intent.action.VIEW",
+      "data": "{rom_uri}",
+      "mimeType": "*/*",
+      "chooser": true
+    }
+  }
+]
