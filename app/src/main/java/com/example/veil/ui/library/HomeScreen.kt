@@ -116,6 +116,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.layout.onSizeChanged
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -217,35 +222,53 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                     state, onOpen = { sidebarOpen = true }, onFilter = vm::setFilter, onNavigate = onNavigate,
                 )
             }
-            Column(Modifier.weight(1f).fillMaxSize()) {
-                TopBar(
-                    state = state,
-                    searchOpen = searchOpen,
-                    searchFocus = searchFocus,
-                    onMenu = { sidebarOpen = true },
-                    onSearchToggle = { searchOpen = !searchOpen; if (!searchOpen) vm.setQuery("") },
-                    onQuery = vm::setQuery,
-                    onFilter = vm::setFilter,
-                    onCycle = vm::cyclePlatform,
-                    onAndroid = { vm.openAndroid(onNavigate) },
-                    onViewMode = vm::setViewMode,
-                    onSort = vm::setSort,
-                    onSync = vm::syncCurrent,
-                    onCancelScrape = vm::cancelScrape,
-                )
+            // The top bar and the controller hint bar both float over the shelf. The shelf runs under them with
+            // matching padding, and fades out beneath the top bar's lower edge (revealing the page background) the
+            // same way it dissolves into the hint bar at the bottom.
+            BoxWithConstraints(Modifier.weight(1f).fillMaxSize()) {
+                val showHints = maxWidth >= HintsMinWidth
+                val density = LocalDensity.current
+                var topBarPx by remember { mutableIntStateOf(0) }
+                val topInset = with(density) { topBarPx.toDp() }
                 Box(
                     Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
+                        .fillMaxSize()
+                        .fadeBelow(topBarPx.toFloat(), with(density) { 40.dp.toPx() })
                         // Slide + fade between consoles instead of swapping the shelf in one frame.
                         .graphicsLayer { alpha = shelfAlpha.value; translationX = shelfShift.value }
                         // Lets us return focus to the last focused game after the sidebar closes.
                         .focusRequester(contentFocus)
                         .focusRestorer(firstGameFocus)
                 ) {
-                    Body(state, viewMode, callbacks, firstGameFocus, onNavigate)
+                    // D-pad scrolling only brings the selected card's art into view, which would leave it partly under
+                    // a bar; keep the selected card (and its title) clear of both bars instead.
+                    val top = with(density) { (topInset + 8.dp).toPx() }
+                    val bottom = with(density) { (if (showHints) HintsBarHeight + 44.dp else 0.dp).toPx() }
+                    CompositionLocalProvider(LocalBringIntoViewSpec provides remember(top, bottom) { clearanceSpec(top, bottom) }) {
+                        Body(
+                            state, viewMode, callbacks, firstGameFocus, onNavigate,
+                            topInset = topInset, bottomInset = if (showHints) HintsBarHeight else 0.dp,
+                        )
+                    }
                 }
-                ControllerHints()
+                if (showHints) ControllerHints(Modifier.align(Alignment.BottomCenter))
+                Box(Modifier.fillMaxWidth().align(Alignment.TopCenter).onSizeChanged { topBarPx = it.height }) {
+                    TopBar(
+                        state = state,
+                        searchOpen = searchOpen,
+                        searchFocus = searchFocus,
+                        onMenu = { sidebarOpen = true },
+                        onSearchToggle = { searchOpen = !searchOpen; if (!searchOpen) vm.setQuery("") },
+                        onQuery = vm::setQuery,
+                        onFilter = vm::setFilter,
+                        onCycle = vm::cyclePlatform,
+                        onAndroid = { vm.openAndroid(onNavigate) },
+                        onViewMode = vm::setViewMode,
+                        onSort = vm::setSort,
+                        onSync = vm::syncCurrent,
+                        onCancelScrape = vm::cancelScrape,
+                    )
+                }
             }
         }
 
@@ -268,6 +291,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 onSyncAll = { vm.syncAll(); sidebarOpen = false },
                 onScrapeMissing = { WorkScheduler.scrape(context); sidebarOpen = false },
                 onAndroid = { sidebarOpen = false; vm.openAndroid(onNavigate) },
+                onPlatformsOpenChange = vm::setSidebarPlatformsOpen,
             )
         }
 
@@ -291,46 +315,52 @@ private fun Body(
     callbacks: LayoutCallbacks,
     firstFocus: FocusRequester,
     onNavigate: (String) -> Unit,
+    /** Space taken by the floating top bar: the shelf starts below it and scrolls up underneath it. */
+    topInset: Dp = 0.dp,
+    /** Extra space at the bottom so the last row can scroll above the floating hint bar. */
+    bottomInset: Dp = 0.dp,
 ) {
     if (state.loading) return
     if (state.games.isEmpty()) {
-        when {
-            state.platformMap.isEmpty() -> EmptyState(
-                Icons.Outlined.SportsEsports, "Let's build your library",
-                "Add a platform, point it at your ROM folder and Veil will find your games and their artwork.",
-                actionLabel = "Add a platform", onAction = { onNavigate(Routes.ADD_PLATFORM) },
-            )
-            state.query.isNotBlank() -> EmptyState(
-                Icons.Outlined.SearchOff, "No matches", "Nothing in ${state.title} matches \"${state.query}\".",
-            )
-            state.filter == LibraryFilter.Favorites -> EmptyState(
-                Icons.Outlined.FavoriteBorder, "No favorites yet",
-                "Press Y on any game (or use Favorite on its page) to add it to your favorites.",
-            )
-            state.filter == LibraryFilter.Recent -> EmptyState(
-                Icons.Outlined.History, "Nothing played yet", "Games you launch from Veil show up here.",
-            )
-            state.filter is LibraryFilter.Platform -> EmptyState(
-                Icons.Outlined.FolderOpen, "No games found",
-                "Add a ROM folder for ${state.title} and sync it.",
-                actionLabel = "Platform settings",
-                onAction = { onNavigate(Routes.editPlatform(state.filter.id)) },
-            )
-            else -> EmptyState(
-                Icons.Outlined.FolderOpen, "Your shelves are empty",
-                "Add ROM folders to your platforms, then sync.",
-                actionLabel = "Manage platforms", onAction = { onNavigate(Routes.MANAGE_PLATFORMS) },
-            )
+        Box(Modifier.padding(top = topInset)) {
+            when {
+                state.platformMap.isEmpty() -> EmptyState(
+                    Icons.Outlined.SportsEsports, "Let's build your library",
+                    "Add a platform, point it at your ROM folder and Veil will find your games and their artwork.",
+                    actionLabel = "Add a platform", onAction = { onNavigate(Routes.ADD_PLATFORM) },
+                )
+                state.query.isNotBlank() -> EmptyState(
+                    Icons.Outlined.SearchOff, "No matches", "Nothing in ${state.title} matches \"${state.query}\".",
+                )
+                state.filter == LibraryFilter.Favorites -> EmptyState(
+                    Icons.Outlined.FavoriteBorder, "No favorites yet",
+                    "Press Y on any game (or use Favorite on its page) to add it to your favorites.",
+                )
+                state.filter == LibraryFilter.Recent -> EmptyState(
+                    Icons.Outlined.History, "Nothing played yet", "Games you launch from Veil show up here.",
+                )
+                state.filter is LibraryFilter.Platform -> EmptyState(
+                    Icons.Outlined.FolderOpen, "No games found",
+                    "Add a ROM folder for ${state.title} and sync it.",
+                    actionLabel = "Platform settings",
+                    onAction = { onNavigate(Routes.editPlatform(state.filter.id)) },
+                )
+                else -> EmptyState(
+                    Icons.Outlined.FolderOpen, "Your shelves are empty",
+                    "Add ROM folders to your platforms, then sync.",
+                    actionLabel = "Manage platforms", onAction = { onNavigate(Routes.MANAGE_PLATFORMS) },
+                )
+            }
         }
         return
     }
-    val padding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 32.dp)
+    val padding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp + topInset, bottom = 32.dp + bottomInset)
     AnimatedContent(viewMode, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "viewMode") { mode ->
         when (mode) {
             ViewMode.GRID_COMPACT -> GridLayout(state.games, state.display, state.platformMap, callbacks, true, firstFocus, padding)
             ViewMode.GRID_LARGE, ViewMode.AUTO -> GridLayout(state.games, state.display, state.platformMap, callbacks, false, firstFocus, padding)
             ViewMode.LIST -> ListLayout(state.games, state.display, state.platformMap, callbacks, firstFocus, padding)
-            ViewMode.CAROUSEL -> CarouselLayout(state.games, state.display, state.platformMap, callbacks, firstFocus, 0.dp)
+            ViewMode.CAROUSEL -> CarouselLayout(state.games, state.display, state.platformMap, callbacks, firstFocus, topInset)
             ViewMode.BUBBLES -> BubblesLayout(state.games, state.display, state.platformMap, callbacks, firstFocus, padding)
         }
     }
@@ -423,9 +453,6 @@ private fun TopBar(
                     PlatformChips(state, onFilter, onCycle, onAndroid)
                 }
             }
-            // Hairline that separates the bar from the shelf.
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)))
             WorkProgressChip(state, onCancelScrape)
         }
     }
@@ -619,15 +646,63 @@ internal fun WorkProgressChip(state: LibraryUiState, onCancelScrape: () -> Unit)
     }
 }
 
+/**
+ * Scrolls just enough to show a focused item, like the default, but treats the top [top] and bottom [bottom] pixels
+ * of the container as off-limits (that's where the top bar and hint bar float). Items too tall to fit the space in
+ * between are aligned to its top.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+private fun clearanceSpec(top: Float, bottom: Float) = object : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val visibleEnd = containerSize - bottom
+        val trailing = offset + size
+        return when {
+            offset < top || size > visibleEnd - top -> offset - top
+            trailing > visibleEnd -> trailing - visibleEnd
+            else -> 0f
+        }
+    }
+}
+
+/**
+ * Hides content above [edge] (pixels from the top) and fades it in over [fade] around that edge, so a scrolling list
+ * dissolves under a floating bar instead of being cut off or drawn behind it.
+ */
+private fun Modifier.fadeBelow(edge: Float, fade: Float): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        if (edge <= 0f) return@drawWithContent
+        drawRect(
+            Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = edge - fade * 0.6f, endY = edge + fade * 0.4f),
+            blendMode = BlendMode.DstIn,
+        )
+    }
+
+/** Hint bar height; the shelf's bottom padding grows by this much while the bar is shown. */
+private val HintsBarHeight = 56.dp
+
+/** Hints are for controller play on handhelds and tablets; on a phone held upright they're hidden. */
+private val HintsMinWidth = 560.dp
+
+/**
+ * Controller hints along the bottom of the shelf. The background is the page color fading out upward, so cards
+ * scrolling underneath dissolve into it instead of being cut off by a hard edge; the buttons sit centered in the bar.
+ */
 @Composable
-private fun ControllerHints() {
-    // Hints are for controller users on handhelds/tablets; on narrow phones they'd be squeezed until
-    // their labels wrap letter-by-letter, so hide them there.
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth < 560.dp) return@BoxWithConstraints
+private fun ControllerHints(modifier: Modifier = Modifier) {
+    val page = MaterialTheme.colorScheme.background
+    Box(
+        modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.45f to page.copy(alpha = 0.78f), 1f to page.copy(alpha = 0.96f)))
+            .navigationBarsPadding()
+            .height(HintsBarHeight),
+    ) {
         Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 4.dp),
+            Modifier.fillMaxSize().padding(horizontal = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             ButtonHint("A", "Open")
             ButtonHint("X", "Play")

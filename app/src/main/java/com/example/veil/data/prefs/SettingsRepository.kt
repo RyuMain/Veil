@@ -10,6 +10,7 @@ import com.example.veil.BuildConfig
 import com.example.veil.domain.model.AppSettings
 import com.example.veil.domain.model.DisplaySettings
 import com.example.veil.domain.model.ScraperCredentials
+import com.example.veil.domain.model.DEFAULT_SCRAPER_ORDER
 import com.example.veil.domain.model.ScraperId
 import com.example.veil.domain.model.SidebarMode
 import com.example.veil.domain.model.ThemeId
@@ -29,6 +30,7 @@ class SettingsRepository(private val context: Context, private val json: Json) {
         val display = stringPreferencesKey("display")
         val sidebar = stringPreferencesKey("sidebar_mode")
         val swapButtons = booleanPreferencesKey("swap_confirm")
+        val sidebarPlatformsOpen = booleanPreferencesKey("sidebar_platforms_open")
         val ssUser = stringPreferencesKey("ss_user")
         val ssPassword = stringPreferencesKey("ss_password")
         val ssDevId = stringPreferencesKey("ss_dev_id")
@@ -55,8 +57,8 @@ class SettingsRepository(private val context: Context, private val json: Json) {
         } ?: DisplaySettings()
         val priority = this[Keys.scraperPriority]?.split(",")
             ?.mapNotNull { name -> ScraperId.entries.firstOrNull { it.name == name } }
-            ?.let { saved -> saved + ScraperId.entries.filterNot { it in saved } }
-            ?: ScraperId.entries
+            ?.let { saved -> saved + DEFAULT_SCRAPER_ORDER.filterNot { it in saved } }
+            ?: DEFAULT_SCRAPER_ORDER
         val disabled = this[Keys.disabledScrapers]?.split(",")
             ?.mapNotNull { name -> ScraperId.entries.firstOrNull { it.name == name } }?.toSet()
             ?: emptySet()
@@ -67,6 +69,7 @@ class SettingsRepository(private val context: Context, private val json: Json) {
             sidebarMode = this[Keys.sidebar]?.let { runCatching { SidebarMode.valueOf(it) }.getOrNull() }
                 ?: SidebarMode.HIDDEN,
             swapConfirmButtons = this[Keys.swapButtons] ?: false,
+            sidebarPlatformsOpen = this[Keys.sidebarPlatformsOpen] ?: true,
             credentials = ScraperCredentials(
                 ssUser = this[Keys.ssUser].orEmpty(),
                 ssPassword = this[Keys.ssPassword].orEmpty(),
@@ -93,6 +96,7 @@ class SettingsRepository(private val context: Context, private val json: Json) {
         context.dataStore.edit { it[Keys.display] = json.encodeToString(display) }
     suspend fun setSidebarMode(mode: SidebarMode) = context.dataStore.edit { it[Keys.sidebar] = mode.name }
     suspend fun setSwapConfirm(swap: Boolean) = context.dataStore.edit { it[Keys.swapButtons] = swap }
+    suspend fun setSidebarPlatformsOpen(open: Boolean) = context.dataStore.edit { it[Keys.sidebarPlatformsOpen] = open }
     suspend fun setAutoScrape(enabled: Boolean) = context.dataStore.edit { it[Keys.autoScrape] = enabled }
     suspend fun setShowHidden(show: Boolean) = context.dataStore.edit { it[Keys.showHidden] = show }
     suspend fun setRegion(region: String) = context.dataStore.edit { it[Keys.region] = region }

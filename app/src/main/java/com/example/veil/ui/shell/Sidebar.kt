@@ -46,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -110,9 +111,12 @@ fun Sidebar(
     asMenu: Boolean = false,
     /** Opens (or, the first time, sets up) Android games; listed under Platforms until Android has games. */
     onAndroid: (() -> Unit)? = null,
+    /** Saves the Platforms section's expanded state, so it stays as you left it the next time the sidebar opens. */
+    onPlatformsOpenChange: (Boolean) -> Unit = {},
 ) {
     var genresOpen by rememberSaveable { mutableStateOf(false) }
-    var platformsOpen by rememberSaveable { mutableStateOf(true) }
+    // Starts from the saved choice; flips instantly on toggle while the new value is saved.
+    var platformsOpen by remember(state.settings.sidebarPlatformsOpen) { mutableStateOf(state.settings.sidebarPlatformsOpen) }
     val design = Veil.design
     Column(
         modifier
@@ -166,7 +170,7 @@ fun Sidebar(
                     Icons.Outlined.ViewModule,
                     if (platformsOpen) "Hide platforms" else "Show platforms (${state.platforms.size})",
                     trailingIcon = if (platformsOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                ) { platformsOpen = !platformsOpen }
+                ) { platformsOpen = !platformsOpen; onPlatformsOpenChange(platformsOpen) }
             }
             // Only platforms that have games are listed; empty ones live in Settings › Library.
             if (platformsOpen) {

@@ -200,6 +200,7 @@ fun MinimalHome(onNavigate: (String) -> Unit) {
                 onSyncAll = { vm.syncAll(); sidebarOpen = false },
                 onScrapeMissing = { WorkScheduler.scrape(context); sidebarOpen = false },
                 onAndroid = { sidebarOpen = false; vm.openAndroid(onNavigate) },
+                onPlatformsOpenChange = vm::setSidebarPlatformsOpen,
             )
         }
 

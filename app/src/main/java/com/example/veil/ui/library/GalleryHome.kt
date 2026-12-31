@@ -363,6 +363,7 @@ fun GalleryHome(onNavigate: (String) -> Unit) {
                     onScrapeMissing = { WorkScheduler.scrape(context); menuOpen = false },
                     asMenu = true,
                     onAndroid = { menuOpen = false; vm.openAndroid(onNavigate) },
+                    onPlatformsOpenChange = vm::setSidebarPlatformsOpen,
                 )
             }
         }

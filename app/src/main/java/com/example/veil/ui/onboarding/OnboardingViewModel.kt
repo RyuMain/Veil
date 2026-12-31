@@ -25,6 +25,8 @@ data class OnboardingState(
     val selected: Set<String> = emptySet(),
     val search: String = "",
     val rootMatches: List<FolderMatch> = emptyList(),
+    /** Scanned folders the user unchecked: they are not imported (keyed by folder URI). */
+    val skippedFolders: Set<String> = emptySet(),
     val analyzing: Boolean = false,
     val theme: ThemeId = ThemeId.DARK,
     val finishing: Boolean = false,
@@ -68,10 +70,23 @@ class OnboardingViewModel(private val c: AppContainer) : ViewModel() {
             s.copy(
                 analyzing = false,
                 rootMatches = matches,
+                skippedFolders = emptySet(),
                 // Anything we find on disk is obviously wanted.
                 selected = s.selected + matches.mapNotNull { it.platform?.id },
             )
         }
+    }
+
+    /**
+     * Check or uncheck a scanned folder. Unchecking also drops its console from the selection (so it isn't created),
+     * unless another checked folder maps to the same console; checking it adds the console back.
+     */
+    fun toggleFolder(match: FolderMatch) = _state.update { s ->
+        val key = match.folderUri.toString()
+        val skipped = if (key in s.skippedFolders) s.skippedFolders - key else s.skippedFolders + key
+        val id = match.platform?.id ?: return@update s.copy(skippedFolders = skipped)
+        val stillUsed = s.rootMatches.any { it.platform?.id == id && it.folderUri.toString() !in skipped }
+        s.copy(skippedFolders = skipped, selected = if (stillUsed) s.selected + id else s.selected - id)
     }
 
     fun setTheme(theme: ThemeId) = viewModelScope.launch {
@@ -83,7 +98,9 @@ class OnboardingViewModel(private val c: AppContainer) : ViewModel() {
         _state.update { it.copy(finishing = true) }
         val s = _state.value
         s.catalog.filter { it.id in s.selected }.forEach { c.platformRepository.ensurePlatform(it) }
-        val touched = c.bulkImport.apply(s.rootMatches.filter { it.platform?.id in s.selected })
+        val touched = c.bulkImport.apply(
+            s.rootMatches.filter { it.platform?.id in s.selected && it.folderUri.toString() !in s.skippedFolders }
+        )
         c.settingsRepository.setOnboardingComplete(true)
         if (touched.isNotEmpty()) WorkScheduler.sync(c.appContext)
         onDone()

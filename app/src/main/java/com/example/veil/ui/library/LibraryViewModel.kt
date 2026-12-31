@@ -204,6 +204,9 @@ class LibraryViewModel(private val c: AppContainer) : ViewModel() {
     }
     fun cancelScrape() = WorkScheduler.cancelScrape(c.appContext)
 
+    /** Remembers whether the sidebar's Platforms section is expanded. */
+    fun setSidebarPlatformsOpen(open: Boolean) = viewModelScope.launch { c.settingsRepository.setSidebarPlatformsOpen(open) }
+
     fun setViewMode(mode: com.example.veil.domain.model.ViewMode) = viewModelScope.launch {
         val f = filter.value
         val platform = (f as? LibraryFilter.Platform)?.let { c.platformRepository.get(it.id) }

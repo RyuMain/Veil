@@ -92,7 +92,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     OnboardingStep.WELCOME -> Welcome(primaryFocus, onStart = vm::next, onQuick = vm::quickSetup, onSkip = { vm.skip(onFinished) })
                     OnboardingStep.EMULATORS -> Emulators(state)
                     OnboardingStep.SYSTEMS -> Systems(state, vm::toggle, vm::setSearch)
-                    OnboardingStep.FOLDERS -> Folders(state, vm::pickRoot)
+                    OnboardingStep.FOLDERS -> Folders(state, vm::pickRoot, vm::toggleFolder)
                     OnboardingStep.THEME -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 24.dp)) {
                         Title("Pick a look", "You can switch any time from the sidebar.")
                         ThemeCards(state.theme, vm::setTheme)
@@ -224,7 +224,11 @@ private fun Systems(state: OnboardingState, onToggle: (String) -> Unit, onSearch
 }
 
 @Composable
-private fun Folders(state: OnboardingState, onPick: (android.net.Uri) -> Unit) {
+private fun Folders(
+    state: OnboardingState,
+    onPick: (android.net.Uri) -> Unit,
+    onToggleFolder: (com.example.veil.domain.usecase.FolderMatch) -> Unit,
+) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> uri?.let(onPick) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 24.dp)) {
         Title(
@@ -239,9 +243,31 @@ private fun Folders(state: OnboardingState, onPick: (android.net.Uri) -> Unit) {
         val matched = state.rootMatches.filter { it.platform != null }
         val unmatched = state.rootMatches.filter { it.platform == null }
         if (matched.isNotEmpty()) {
-            Text("Matched ${matched.size} folders", style = MaterialTheme.typography.titleSmall, color = Veil.design.accentText)
+            val chosen = matched.count { it.folderUri.toString() !in state.skippedFolders }
+            Text("Found ${matched.size} console folders  ·  $chosen will be imported", style = MaterialTheme.typography.titleSmall,
+                color = Veil.design.accentText)
+            Text("Uncheck any console you don't want to import.", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
             matched.forEach { m ->
-                Text("•  ${m.folderName}  →  ${m.platform?.name}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 2.dp))
+                val checked = m.folderUri.toString() !in state.skippedFolders
+                Row(
+                    Modifier.padding(vertical = 3.dp).fillMaxWidth()
+                        .focusHighlight(MaterialTheme.shapes.medium, false)
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(if (checked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer)
+                        .clickable { onToggleFolder(m) }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(parseColor(m.platform?.color ?: "")))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(m.platform?.name.orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Folder: ${m.folderName}", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Checkbox(checked, onCheckedChange = null)
+                }
             }
         }
         if (unmatched.isNotEmpty()) {

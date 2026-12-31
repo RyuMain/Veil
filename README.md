@@ -50,7 +50,7 @@ The setup wizard runs the first time you open Veil. It has these steps:
 1. Welcome. Choose Quick setup, Choose systems myself, or Skip for now.
 2. Emulators. Veil lists the supported emulators it found on the device. You can continue without any and install them later.
 3. Systems. Pick the consoles you want. Consoles that have an installed emulator are selected for you. Use the search field to find a console.
-4. Folders. Choose your ROM root folder (for example a folder named Roms that contains snes, psx, ps2 and so on). Veil matches each sub-folder to a console by its name and shows the result. Folders it does not recognize are listed so you can assign them later.
+4. Folders. Choose your ROM root folder (for example a folder named Roms that contains snes, psx, ps2 and so on). Veil matches each sub-folder to a console by its name and lists the consoles it found, each with a checkbox. All are checked; uncheck any console you do not want to import. Folders it does not recognize are listed so you can assign them later.
 5. Theme. Pick one of the four themes. You can change it at any time.
 
 When you finish, Veil scans the folders and, if a scraper is set up, starts downloading artwork in the background.
@@ -393,7 +393,7 @@ For screenshots (used by the Gallery theme and the game page), set up at least o
 
 14.2 Provider order
 
-The provider at the top is asked first. Providers lower in the list only fill in what is still missing. The default order is ScreenScraper, SteamGridDB, IGDB, TheGamesDB. To change it, drag the handle on a provider. With a controller, select the handle, press A, move with the D-pad, and press A again. Each provider can also be switched off.
+The provider at the top is asked first. Providers lower in the list only fill in what is still missing. The default order is SteamGridDB, ScreenScraper, IGDB, TheGamesDB. To change it, drag the handle on a provider. With a controller, select the handle, press A, move with the D-pad, and press A again. Each provider can also be switched off.
 
 14.3 Running a scrape
 

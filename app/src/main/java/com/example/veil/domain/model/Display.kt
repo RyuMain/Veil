@@ -58,6 +58,13 @@ data class DisplaySettings(
 
 enum class SidebarMode { HIDDEN, RAIL }
 
+/**
+ * Provider order until the user reorders them: SteamGridDB first (a free API key, and the best box art), then the
+ * others fill in what it doesn't supply (screenshots, descriptions…).
+ */
+val DEFAULT_SCRAPER_ORDER: List<ScraperId>
+    get() = listOf(ScraperId.STEAMGRIDDB, ScraperId.SCREENSCRAPER, ScraperId.IGDB, ScraperId.THEGAMESDB)
+
 enum class ScraperId(val label: String) {
     SCREENSCRAPER("ScreenScraper"),
     STEAMGRIDDB("SteamGridDB"),
@@ -82,8 +89,10 @@ data class AppSettings(
     val display: DisplaySettings = DisplaySettings(),
     val sidebarMode: SidebarMode = SidebarMode.HIDDEN,
     val swapConfirmButtons: Boolean = false,
+    /** Whether the sidebar's Platforms section is expanded; remembered between openings and app restarts. */
+    val sidebarPlatformsOpen: Boolean = true,
     val credentials: ScraperCredentials = ScraperCredentials(),
-    val scraperPriority: List<ScraperId> = ScraperId.entries,
+    val scraperPriority: List<ScraperId> = DEFAULT_SCRAPER_ORDER,
     val disabledScrapers: Set<ScraperId> = emptySet(),
     val autoScrape: Boolean = true,
     val preferredRegion: String = "us",
