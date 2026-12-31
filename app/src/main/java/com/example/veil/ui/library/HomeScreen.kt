@@ -121,6 +121,11 @@ import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -252,7 +257,20 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                     }
                 }
                 if (showHints) ControllerHints(Modifier.align(Alignment.BottomCenter))
-                Box(Modifier.fillMaxWidth().align(Alignment.TopCenter).onSizeChanged { topBarPx = it.height }) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopCenter)
+                        .onSizeChanged { topBarPx = it.height }
+                        // The shelf runs underneath this bar, so the D-pad's "move down" search sees it as overlapping
+                        // rather than below, and finds nothing. Send Down from anywhere in the bar into the shelf
+                        // explicitly (focusRestorer puts it back on the last game you were on).
+                        .onKeyEvent { e ->
+                            if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionDown && state.games.isNotEmpty()) {
+                                contentFocus.requestFocus()
+                            } else false
+                        },
+                ) {
                     TopBar(
                         state = state,
                         searchOpen = searchOpen,
